@@ -276,7 +276,31 @@
             background: #fbd38d;
             color: #744210;
         }
-        
+
+        .goal-badge {
+            font-size: 11px;
+            padding: 3px 7px;
+            border-radius: 8px;
+            font-weight: 600;
+            background: #e9d8fd;
+            color: #553c9a;
+            max-width: 140px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            display: inline-block;
+            vertical-align: middle;
+        }
+
+        .card-footer-left {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex-wrap: wrap;
+            flex: 1;
+            min-width: 0;
+        }
+
         .add-card-btn {
             width: 100%;
             padding: 12px;
@@ -1858,7 +1882,14 @@
                        ${task.label === 'work' ? '💼 Work' : '🏠 Life Admin'}
                    </span>`
                 : '';
-            
+
+            // Show goal badge if task is linked to a goal
+            const linkedGoal = task.goalId ? goals.find(g => String(g.id) === String(task.goalId)) : null;
+            const goalName = linkedGoal ? linkedGoal.name : '';
+            const goalBadge = linkedGoal
+                ? `<span class="goal-badge" title="${goalName}">🎯 ${goalName}</span>`
+                : '';
+
             card.innerHTML = `
                 <div class="card-header">
                     <div class="card-title">${task.title}${labelBadge}</div>
@@ -1869,9 +1900,12 @@
                 </div>
                 ${task.description ? `<div class="card-description">${task.description}</div>` : ''}
                 <div class="card-footer">
-                    <span class="priority-badge priority-${task.priority}">
-                        ${task.priority === 'high' ? '🔴 High' : task.priority === 'medium' ? '🟠 Medium' : '🟢 Low'}
-                    </span>
+                    <div class="card-footer-left">
+                        <span class="priority-badge priority-${task.priority}">
+                            ${task.priority === 'high' ? '🔴 High' : task.priority === 'medium' ? '🟠 Medium' : '🟢 Low'}
+                        </span>
+                        ${goalBadge}
+                    </div>
                     ${subtaskProgress}
                 </div>
             `;
