@@ -2010,6 +2010,7 @@
                             }
                             if (oldStatus !== 'done' && newStatus === 'done') {
                                 sessionStats.completed++;
+                                celebrateCompletion();
                             }
                             
                             saveTasks();
@@ -2339,6 +2340,99 @@
         initializeMenuStates();
         loadGoals();
         populateGoalsFilter();
+
+        function celebrateCompletion() {
+            const canvas = document.createElement('canvas');
+            canvas.style.cssText = 'position:fixed;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:9999;';
+            document.body.appendChild(canvas);
+
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+            const ctx = canvas.getContext('2d');
+
+            // Burst from the Done column
+            const doneEl = document.getElementById('done-list');
+            let bx = window.innerWidth * 0.62;
+            let by = window.innerHeight * 0.28;
+            if (doneEl) {
+                const r = doneEl.getBoundingClientRect();
+                bx = r.left + r.width / 2;
+                by = r.top + 20;
+            }
+
+            const colors = ['#667eea', '#764ba2', '#48bb78', '#f6ad55', '#fc8181', '#4fd1c5', '#fbd38d', '#b794f4'];
+            const particles = Array.from({ length: 90 }, () => {
+                const angle = Math.random() * Math.PI * 2;
+                const speed = Math.random() * 10 + 2;
+                return {
+                    x: bx + (Math.random() - 0.5) * 30,
+                    y: by,
+                    vx: Math.cos(angle) * speed,
+                    vy: Math.sin(angle) * speed - 4,
+                    size: Math.random() * 10 + 4,
+                    color: colors[Math.floor(Math.random() * colors.length)],
+                    rot: Math.random() * 360,
+                    rotV: (Math.random() - 0.5) * 12,
+                    isRect: Math.random() > 0.4
+                };
+            });
+
+            const t0 = Date.now();
+            const dur = 1800;
+
+            (function draw() {
+                const progress = (Date.now() - t0) / dur;
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                particles.forEach(p => {
+                    p.x += p.vx;
+                    p.y += p.vy;
+                    p.vy += 0.18;
+                    p.rot += p.rotV;
+                    ctx.save();
+                    ctx.globalAlpha = Math.max(0, 1 - progress * 1.1);
+                    ctx.translate(p.x, p.y);
+                    ctx.rotate(p.rot * Math.PI / 180);
+                    ctx.fillStyle = p.color;
+                    if (p.isRect) {
+                        ctx.fillRect(-p.size / 2, -p.size / 4, p.size, p.size / 2);
+                    } else {
+                        ctx.beginPath();
+                        ctx.arc(0, 0, p.size / 3, 0, Math.PI * 2);
+                        ctx.fill();
+                    }
+                    ctx.restore();
+                });
+                if (progress < 1) {
+                    requestAnimationFrame(draw);
+                } else {
+                    canvas.parentNode && canvas.parentNode.removeChild(canvas);
+                }
+            })();
+
+            playCompletionChime();
+        }
+
+        function playCompletionChime() {
+            try {
+                const AC = window.AudioContext || window.webkitAudioContext;
+                if (!AC) return;
+                const ac = new AC();
+                [523.25, 659.25, 783.99].forEach((freq, i) => {
+                    const osc = ac.createOscillator();
+                    const gain = ac.createGain();
+                    osc.connect(gain);
+                    gain.connect(ac.destination);
+                    osc.type = 'sine';
+                    osc.frequency.value = freq;
+                    const t = ac.currentTime + i * 0.13;
+                    gain.gain.setValueAtTime(0, t);
+                    gain.gain.linearRampToValueAtTime(0.18, t + 0.02);
+                    gain.gain.exponentialRampToValueAtTime(0.001, t + 0.45);
+                    osc.start(t);
+                    osc.stop(t + 0.45);
+                });
+            } catch (e) {}
+        }
     </script>
     
     <!-- Goals Drawer Overlay -->
