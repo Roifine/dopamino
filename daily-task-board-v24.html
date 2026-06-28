@@ -1057,6 +1057,18 @@
                                     <div class="procrastination-option-desc">30 min of progress is better than nothing</div>
                                 </div>
                             </label>
+
+                            <div class="filter-dropdown-divider"></div>
+
+                            <!-- End of Day Section -->
+                            <div class="filter-section-title">End of Day</div>
+                            <label class="procrastination-option">
+                                <input type="radio" name="main-filter" value="finished-today" onchange="applyMainFilter('finished-today', '🏁 Finished Today')">
+                                <div class="procrastination-option-text">
+                                    <div class="procrastination-option-title">🏁 Finished Today</div>
+                                    <div class="procrastination-option-desc">Tasks you completed in today's session</div>
+                                </div>
+                            </label>
                         </div>
                     </div>
                     <div class="procrastination-filter">
@@ -1610,7 +1622,7 @@
             document.getElementById('main-filter-label').textContent = filterLabel;
             
             // Determine if it's a smart filter or regular filter
-            const smartFilters = ['urgent', 'soon-urgent', 'chip-away'];
+            const smartFilters = ['urgent', 'soon-urgent', 'chip-away', 'finished-today'];
             
             if (smartFilters.includes(filterType)) {
                 activeSmartFilter = filterType;
@@ -1962,9 +1974,17 @@
                     });
                 } else if (activeSmartFilter === 'chip-away') {
                     // Tasks with subtasks only
-                    filteredTasks = filteredTasks.filter(t => 
-                        (t.subtasks && t.subtasks.length > 0) 
+                    filteredTasks = filteredTasks.filter(t =>
+                        (t.subtasks && t.subtasks.length > 0)
                         && (t.status === 'todo' || t.status === 'inprogress')
+                    );
+                } else if (activeSmartFilter === 'finished-today') {
+                    // Tasks completed today (status === done AND statusChangedAt is today)
+                    const todayStr = new Date().toLocaleDateString();
+                    filteredTasks = filteredTasks.filter(t =>
+                        t.status === 'done' &&
+                        t.statusChangedAt &&
+                        new Date(t.statusChangedAt).toLocaleDateString() === todayStr
                     );
                 }
             }
